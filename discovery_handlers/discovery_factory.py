@@ -1,4 +1,5 @@
 import discovery_handlers.abstract_discovery_handler as abstract_discovery_handler
+from discovery_handlers.custom_door_sensor_discovery import CustomDoorSensorDiscovery
 from discovery_handlers.door_sensor_discovery import DoorSensorDiscovery
 from discovery_handlers.leak_sensor_discovery import LeakSensorDiscovery
 from discovery_handlers.temperature_humidity_discovery import (
@@ -18,6 +19,8 @@ class DiscoveryFactory:
         if sensorType == SensorType.TEMP_SENSOR:
             return TemperatureHumidityDiscovery(sensorName, sensorId)
         elif sensorType == SensorType.DOOR_SENSOR:
+            if sensorModel == "Custom-Door-Sensor":
+                return CustomDoorSensorDiscovery(sensorName, sensorId, sensorModel)
             return DoorSensorDiscovery(sensorName, sensorId, sensorModel)
         elif sensorType == SensorType.LEAK_SENSOR:
             return LeakSensorDiscovery(sensorName, sensorId)
