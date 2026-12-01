@@ -17,13 +17,13 @@ using a 433 MHz transmitter module so the tree can be controlled from home autom
 
 ## Hardware
 
-| Item               | Details                                                                  |
-| ------------------ | ------------------------------------------------------------------------ |
-| Tree               | Costco pre-lit Christmas tree (model: _TBD_)                             |
-| Remote             | 433 MHz (exact freq: _TBD_, e.g. 433.92 MHz), model/FCC ID: _TBD_        |
-| Receiver (capture) | RTL-SDR dongle (already used with `rtl_433`, see [README](../README.md)) |
-| Transmitter        | 433 MHz OOK/ASK TX module on Pi (model: _TBD_)                           |
-| Pi GPIO for TX     | _TBD_ (e.g. BCM 17)                                                      |
+| Item               | Details                                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Tree               | Costco 7.5' Pre-Lit Radiant Micro LED with Twinkle Artificial Christmas Tree; item 1739980, model TG76P4826DD7 |
+| Remote             | 433.895 MHz (FCC listing), model: PDT-015-14 (053/056), FCC ID: 2A62O-PDT015TS                                 |
+| Receiver (capture) | RTL-SDR dongle (already used with `rtl_433`, see [README](../README.md))                                       |
+| Transmitter        | 433 MHz OOK/ASK TX module on Pi (model: _TBD_)                                                                 |
+| Pi GPIO for TX     | _TBD_ (e.g. BCM 17)                                                                                            |
 
 Transmitter wiring (typical ASK module):
 
@@ -37,9 +37,34 @@ Transmitter wiring (typical ASK module):
 
 ## Remote buttons
 
-The remote has 14 buttons: combination, sleep, power (on/off toggle), white (steady / pulse / twinkle), multi-color (steady / pulse / twinkle),
-multi-color + white (mix / pulse / mix fast / mix slow) and brightness change (one button that cycles levels).
+The remote has 14 buttons: 11 lighting functions, sleep, power (on/off toggle),
+and brightness change (one button that cycles levels).
 All 14 are captured; see "Decoded codes" below for the command for each.
+
+## Tree functions
+
+Use the following mappings for the tree's function names and captured button
+labels. None has been verified by transmitter replay.
+
+| Tree function               | Command | Captured button label        |
+| --------------------------- | ------- | ---------------------------- |
+| Combination                 | `0x22`  | Combination                  |
+| Clear Steady                | `0xff`  | White steady                 |
+| Color Steady                | `0xee`  | Multi-color steady           |
+| Clear Twinkling             | `0xaa`  | White twinkle                |
+| Color Twinkling             | `0x99`  | Multi-color twinkle          |
+| Clear Fading                | `0x66`  | White pulse                  |
+| Color Fading                | `0x55`  | Multi-color pulse            |
+| Clear / Color Alternating   | `0xdd`  | Multi-color + white mix      |
+| Clear / Color Fast Blinking | `0x88`  | Multi-color + white mix fast |
+| Clear / Color Slow Blinking | `0x11`  | Multi-color + white mix slow |
+| Clear / Color Fading        | `0x44`  | Multi-color + white pulse    |
+
+Five brightness levels are available for Clear Steady, Color Steady, and
+Clear / Color Alternating. The brightness button is `0xcc`, sleep is `0x77`,
+and the power toggle is `0xbb` based on capture order. The `0x22` combination
+mapping is inferred by elimination; the fading, alternating, and blinking
+mappings also depend on interpreting the captured labels.
 
 ## Capturing signals
 
@@ -168,22 +193,22 @@ From the first capture (2026-11-30, `rtl_433` flex decoder, model `tree_remote`)
 
 Mapped from [christmas_tree_ook_full/](./christmas_tree_ook_full) (buttons pressed in the order listed below). Thirteen commands appeared in that capture in the same order as the buttons were pressed, from the second button onward. `0x22` did not appear in it, but it's the only remaining command and was seen in the earlier samples, so it's assigned to the first button (combination) by elimination.
 
-| #   | Button                       | Command | Full frame | Confidence                                        |
-| --- | ---------------------------- | ------- | ---------- | ------------------------------------------------- |
-| 1   | Combination                  | `0x22`  | `807f22dd` | Inferred (not in the full capture)                |
-| 2   | Sleep                        | `0x77`  | `807f7788` | From capture order                                |
-| 3   | Power (on/off toggle)        | `0xbb`  | `807fbb44` | From capture order; behavior confirmed by testing |
-| 4   | White steady                 | `0xff`  | `807fff00` | From capture order                                |
-| 5   | White pulse                  | `0x66`  | `807f6699` | From capture order                                |
-| 6   | White twinkle                | `0xaa`  | `807faa55` | From capture order                                |
-| 7   | Multi-color steady           | `0xee`  | `807fee11` | From capture order                                |
-| 8   | Multi-color pulse            | `0x55`  | `807f55aa` | From capture order                                |
-| 9   | Multi-color twinkle          | `0x99`  | `807f9966` | From capture order                                |
-| 10  | Multi-color + white mix      | `0xdd`  | `807fdd22` | From capture order                                |
-| 11  | Multi-color + white pulse    | `0x44`  | `807f44bb` | From capture order                                |
-| 12  | Multi-color + white mix fast | `0x88`  | `807f8877` | From capture order                                |
-| 13  | Brightness change            | `0xcc`  | `807fcc33` | From capture order                                |
-| 14  | Multi-color + white mix slow | `0x11`  | `807f11ee` | From capture order                                |
+| #   | Button                      | Command | Full frame | Confidence                                        |
+| --- | --------------------------- | ------- | ---------- | ------------------------------------------------- |
+| 1   | Combination                 | `0x22`  | `807f22dd` | Inferred (not in the full capture)                |
+| 2   | Sleep                       | `0x77`  | `807f7788` | From capture order                                |
+| 3   | Power (on/off toggle)       | `0xbb`  | `807fbb44` | From capture order; behavior confirmed by testing |
+| 4   | Clear Steady                | `0xff`  | `807fff00` | From capture order                                |
+| 5   | Clear Fading                | `0x66`  | `807f6699` | From capture order; name interpreted              |
+| 6   | Clear Twinkling             | `0xaa`  | `807faa55` | From capture order                                |
+| 7   | Color Steady                | `0xee`  | `807fee11` | From capture order                                |
+| 8   | Color Fading                | `0x55`  | `807f55aa` | From capture order; name interpreted              |
+| 9   | Color Twinkling             | `0x99`  | `807f9966` | From capture order                                |
+| 10  | Clear / Color Alternating   | `0xdd`  | `807fdd22` | From capture order; name interpreted              |
+| 11  | Clear / Color Fading        | `0x44`  | `807f44bb` | From capture order; name interpreted              |
+| 12  | Clear / Color Fast Blinking | `0x88`  | `807f8877` | From capture order; name interpreted              |
+| 13  | Brightness change           | `0xcc`  | `807fcc33` | From capture order                                |
+| 14  | Clear / Color Slow Blinking | `0x11`  | `807f11ee` | From capture order; name interpreted              |
 
 Notes on the full capture:
 
@@ -204,19 +229,24 @@ Options (pick one once the protocol is known):
 
 Note: an RTL-SDR is receive-only, so it can't be used to replay signals.
 
-Planned design: a small Python module/service that maps named commands (`combination`, `sleep`, `power`, `white_steady`, …, `brightness`)
-to pulse sequences and sends them with the required repeats, triggered by MQTT messages.
+Planned design: a small Python module/service that maps MQTT commands to pulse
+sequences and sends them with the required repeats.
 
 ### Proposed MQTT topics (draft)
 
-| Topic                                | Payload                                                                    | Action                                            |
-| ------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `home/christmas_tree/command/set`    | one of the 14 command names (e.g. `power`, `white_twinkle`, `multi_pulse`) | Send that remote button                           |
-| `home/christmas_tree/brightness/set` | any payload                                                                | Send the brightness-change button (cycles levels) |
+| Topic                                 | Payload                                             | Action                      |
+| ------------------------------------- | --------------------------------------------------- | --------------------------- |
+| `home/christmas_tree/function/set`    | function name (e.g. `clear_steady`, `color_fading`) | Send that lighting function |
+| `home/christmas_tree/brightness/step` | `press`                                             | Cycle brightness            |
+| `home/christmas_tree/sleep/press`     | `press`                                             | Press the sleep button      |
+| `home/christmas_tree/power/toggle`    | `press`                                             | Toggle power                |
+
+Publish commands without MQTT retain so they are not replayed on reconnect.
+The sleep button's behavior still needs to be verified.
 
 The power button is a toggle, and the remote has no absolute on/off or brightness commands, so state can't be read back.
 Design decision: the service is **stateless**. It exposes buttons, not states: `power` toggles, `brightness` steps to the next level, and each mode is an explicit button.
-Mode buttons are absolute, so they are safe to send at any time. The service does not track on/off or brightness level.
+The service does not track on/off or brightness level.
 
 ## Notes / Findings
 
@@ -230,6 +260,7 @@ Mode buttons are absolute, so they are safe to send at any time. The service doe
 ## References
 
 - [rtl_433](https://github.com/merbanan/rtl_433) (pulse analysis & flex decoder)
+- [FCC ID 2A62O-PDT015TS](https://fccid.io/2A62O-PDT015TS) (remote certification and operating frequency)
 - [Universal Radio Hacker](https://github.com/jopohl/urh)
 - [pigpio](https://abyz.me.uk/rpi/pigpio/)
 - [rpitx](https://github.com/F5OEO/rpitx)
