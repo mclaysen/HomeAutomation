@@ -8,6 +8,12 @@ from models.energy_data import EnergyData
 from models.leak_sensor import LeakSensor
 from models.sensor_mappings import Config
 from models.temp_sensor import TempSensor
+from mqtt_handlers.message_handlers.custom_door_sensor_message_handler import (
+    CustomDoorSensorMessageHandler,
+)
+from mqtt_handlers.message_handlers.door_sensor_message_handler import (
+    DoorSensorMessageHandler,
+)
 from mqtt_handlers.message_handlers.energy_message_handler import EnergyMessageHandler
 from mqtt_handlers.message_handlers.generic_rtl_message_handler import (
     GenericRtlMessageHandler,
@@ -66,6 +72,14 @@ class MessageHandlerFactory:
             return LeakSensorHandler(
                 self.subscriberData, self.appSettings, self.publisher, self.logger
             )
+        elif device_type == DeviceType.DOOR_SENSOR:
+            return DoorSensorMessageHandler(
+                self.subscriberData, self.appSettings, self.publisher, self.logger
+            )
+        elif device_type == DeviceType.CUSTOM_DOOR_SENSOR:
+            return CustomDoorSensorMessageHandler(
+                self.subscriberData, self.appSettings, self.publisher, self.logger
+            )
         else:
             raise ValueError(
                 f"Unsupported sensor type: {self.subscriberData.deviceType}"
@@ -89,11 +103,16 @@ class MessageHandlerFactory:
                 match payload_obj["model"]:
                     case "Acurite-Tower":
                         casted_payload = TempSensor.from_dict(payload_obj)
-                    case "Generic-Remote":
-                        casted_payload = DoorSensor.from_dict(payload_obj)
                     case "Govee-Water":
                         casted_payload = LeakSensor.from_dict(payload_obj)
                         preferred_device_type = DeviceType.LEAK_SENSOR
+                    case "Generic-Remote":
+                        casted_payload = DoorSensor.from_dict(payload_obj)
+                        preferred_device_type = (
+                            DeviceType.CUSTOM_DOOR_SENSOR
+                            if casted_payload.model == "Custom-Door-Sensor"
+                            else DeviceType.DOOR_SENSOR
+                        )
                     case _:
                         self.logger.warning("Unknown model: %s", payload_obj["model"])
                         return
